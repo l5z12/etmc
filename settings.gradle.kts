@@ -14,7 +14,7 @@ pluginManagement {
 plugins {
     id("dev.kikugie.stonecutter") version "0.9.2"
     // Auto-provision JDK toolchains (17/21/25) per version node.
-    id("org.gradle.toolchains.foojay-resolver-convention") version "0.9.0"
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 rootProject.name = "etmc"
@@ -51,7 +51,8 @@ stonecutter {
             if (wanted(name)) version(name, mc).buildscript(buildscript)
         }
 
-        // 26.x Fabric: unobfuscated, official names, own snapshot-Loom node script.
+        // 26.x Fabric: unobfuscated, official names, own unobfuscated-Loom node script.
+        node("26.4-fabric", "26.4", "nodes/fabric26.gradle")
         node("26.3-fabric", "26.3", "nodes/fabric26.gradle")
         node("26.2-fabric", "26.2", "nodes/fabric26.gradle")
         node("26.1.2-fabric", "26.1.2", "nodes/fabric26.gradle")
@@ -100,6 +101,7 @@ stonecutter {
         node("1.15-fabric", "1.15")
         node("1.14.4-fabric", "1.14.4")
         // Mojmap loader nodes (own buildscript): the shared mod/src/ is processed with fabric=false.
+        node("26.4-neoforge", "26.4")
         node("26.3-neoforge", "26.3")
         node("26.2-neoforge", "26.2")
         node("26.1.2-neoforge", "26.1.2")

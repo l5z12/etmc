@@ -41,7 +41,10 @@ public final class EtmcNeoForge {
     public EtmcNeoForge(IEventBus modBus) {
         // Mod bus: keybind + HUD overlay.
         modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(EtmcKey.OPEN_MENU));
-        //? if >=1.21.11 {
+        //? if >=26.4 {
+        /*modBus.addListener((RegisterGuiLayersEvent e) ->
+                e.registerAboveAll(Identifier.fromNamespaceAndPath("etmc", "status"), EtmcHud::render));*/
+        //?} else if >=1.21.11 {
         /*modBus.addListener((RegisterGuiLayersEvent e) ->
                 e.registerAboveAll(Identifier.fromNamespaceAndPath("etmc", "status"),
                         (guiGraphics, deltaTracker) -> EtmcHud.render(guiGraphics)));*/
