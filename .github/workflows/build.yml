@@ -60,10 +60,10 @@ jobs:
             nodes: '1\.1[4-9](\..*)?-fabric,1\.20(\.[0-4])?-fabric'
             caches: fabric-loom
             launch: '1.14.4-fabric 1.16.5-fabric 1.20.1-fabric'
-          - shard: fabric-modern   # 1.20.5 – 26.3
+          - shard: fabric-modern   # 1.20.5 – 26.4
             nodes: '1\.20\.[5-9]-fabric,1\.21(\..*)?-fabric,2[6-9]\..*-fabric'
             caches: fabric-loom
-            launch: '1.21.5-fabric 1.21.11-fabric 26.1-fabric 26.2-fabric 26.3-fabric'
+            launch: '1.21.5-fabric 1.21.11-fabric 26.1-fabric 26.2-fabric 26.3-fabric 26.4-fabric'
             gametest: '1.21.10-fabric'
           - shard: forge-legacy    # 1.17.1 – 1.20.6
             nodes: '1\.1[7-9](\..*)?-forge,1\.20(\..*)?-forge'
@@ -78,7 +78,7 @@ jobs:
           - shard: neoforge
             nodes: '.*-neoforge'
             caches: neoformruntime
-            launch: '1.20.4-neoforge 1.21.1-neoforge 26.1-neoforge 26.2-neoforge 26.3-neoforge'
+            launch: '1.20.4-neoforge 1.21.1-neoforge 26.1-neoforge 26.2-neoforge 26.3-neoforge 26.4-neoforge'
     steps:
       - name: Checkout etmc
         uses: actions/checkout@v7
@@ -117,19 +117,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up JDK 25 (26.x)
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      # JDK 21 is set up LAST on purpose: it stays JAVA_HOME, so the Gradle 9.5 daemon runs on 21 (the
-      # proven runtime for every other node). The 17/25 toolchains are picked up from the paths below.
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: zulu
           java-version: '21'
+
+      # JDK 25 is set up LAST on purpose: it stays JAVA_HOME, so the Gradle 9.8 daemon runs on 25 (Fabric
+      # Loom 1.19+ requires Java 25). The 8/17/21/25 toolchains are picked up from the paths below.
+      - name: Set up JDK 25 (26.x + Gradle)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '25'
 
       - name: Set up Gradle (with caching)
         uses: gradle/actions/setup-gradle@v5
@@ -439,8 +439,8 @@ jobs:
             ./gradlew $installs -p paper build -Ppaper_version=$v-R0.1-SNAPSHOT -Ppaper_java=21 --stacktrace
           done
           # Java 25 era (MC 26.x). From 26.1 paper-api is versioned "<mc>.build.<n>-<channel>", so each
-          # is pinned to a build. Paper has no 26.1 (it starts at 26.1.1), and 26.1.1 only had alpha builds.
-          for v in 26.1.1.build.29-alpha 26.1.2.build.74-stable 26.2.build.135-stable 26.3.build.244-stable; do
+          # is pinned to a build. Paper has no 26.1 (it starts at 26.1.1); 26.1.1 and 26.4 only have alpha builds.
+          for v in 26.1.1.build.29-alpha 26.1.2.build.74-stable 26.2.build.135-stable 26.3.build.244-stable 26.4.build.57-alpha; do
             ./gradlew $installs -p paper build -Ppaper_version=$v -Ppaper_java=25 --stacktrace
           done
 
