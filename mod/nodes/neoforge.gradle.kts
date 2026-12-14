@@ -2,7 +2,7 @@
 // processes it with fabric=false -> the //? if !fabric mojmap branches) + common/. Loader entry
 // points for the OTHER loaders are excluded.
 plugins {
-    id("net.neoforged.moddev") version "2.0.141"
+    id("net.neoforged.moddev") version "2.0.150"
 }
 
 base { archivesName = "etmc-neoforge-${stonecutter.current.version}" }
@@ -44,13 +44,6 @@ neoForge {
     }
 }
 
-// A node can pin a newer NeoForm runtime than this MDG's default (2.0.18) with deps.neoform_runtime.
-// 26.3 needs one: the source transformer bundled with 2.0.18 widens HolderSet.Named.contents() to
-// public but not the anonymous subclass that overrides it, so recompiling Minecraft fails.
-findProperty("deps.neoform_runtime")?.let { nfrt ->
-    extensions.configure<net.neoforged.nfrtgradle.NeoFormRuntimeExtension> { version = nfrt as String }
-}
-
 dependencies {
     // FFM is used on Java 21+, so JNA is compile-only here (not bundled).
     compileOnly("net.java.dev.jna:jna:${property("jna_version")}")
@@ -82,11 +75,19 @@ tasks.processResources {
     inputs.property("neoforge_range", neoforgeRange)
     // NeoForge read META-INF/mods.toml until 20.5 renamed it to neoforge.mods.toml; under the new name
     // the 1.20.4 loader never saw etmc at all (CI's launch test caught it). The contents are the same.
-    val tomlName = if ((project.property("deps.neoforge") as String).startsWith("20.4.")) "mods.toml" else "neoforge.mods.toml"
+    val neoforgeVer = project.property("deps.neoforge") as String
+    val tomlName = if (neoforgeVer.startsWith("20.4.")) "mods.toml" else "neoforge.mods.toml"
+    // NeoForge 26.3 deprecated logoFile in favour of iconFile/bannerFile; in dev, logoFile triggers a
+    // warning screen (which also hits an NPE in 26.4.0.2-beta). Older NeoForge only reads logoFile.
+    val mcParts = (project.property("deps.minecraft") as String).split(".").mapNotNull { it.toIntOrNull() }
+    val mcMajor = mcParts.getOrElse(0) { 0 }
+    val mcMinor = mcParts.getOrElse(1) { 0 }
+    val logoKey = if (mcMajor > 26 || (mcMajor == 26 && mcMinor >= 3)) "iconFile" else "logoFile"
     inputs.property("toml_name", tomlName)
+    inputs.property("logo_key", logoKey)
     filesMatching("META-INF/neoforge.mods.toml") {
         expand("version" to project.version, "minecraft_range" to minecraftRange,
-                "neoforge_range" to neoforgeRange)
+                "neoforge_range" to neoforgeRange, "logo_key" to logoKey)
         name = tomlName
     }
     filesMatching("etmc.mixins.json") {

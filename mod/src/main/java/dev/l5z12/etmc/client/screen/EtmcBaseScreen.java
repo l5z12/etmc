@@ -430,12 +430,18 @@ abstract class EtmcBaseScreen extends Screen {
     /*public void render(PoseStack ctx, int mouseX, int mouseY, float delta)*/
     //?} else if <26 {
     /*public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta)*/
-    //?} else {
+    //?} else if <26.4 {
     /*public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta)*/
+    //?} else {
+    /*public void extractRenderState(GuiGraphicsExtractor ctx)*/
     //?}
     {
         //? if yarn && <1.16 {
         /*Object ctx = null; // pre-1.16 has no draw context; Gfx ignores it*/
+        //?}
+        //? if >=26.4 {
+        /*int mouseX = ctx.mouseX(), mouseY = ctx.mouseY();
+        float delta = ctx.partialTicks();*/
         //?}
         renderBackdrop(ctx, mouseX, mouseY, delta);
         drawLabels(ctx);
@@ -456,9 +462,19 @@ abstract class EtmcBaseScreen extends Screen {
      * Draws the menu backdrop, the band and the widgets — the prologue the render hook above starts
      * with. Pre-1.20.2 the base {@code Screen.render()} does not draw the background itself, so we do,
      * and the band goes in between; from 1.20.2 the game's own background hook, below, carries the band.
-     * 26.x renamed the hook to {@code extractRenderState}.
+     * 26.x renamed the hook to {@code extractRenderState}, and 26.4 moved mouse/delta onto the extractor.
      */
-    //? if >=26 {
+    //? if >=26.4 {
+    /*private void renderBackdrop(Object ctx, int mouseX, int mouseY, float delta) {
+        super.extractRenderState((GuiGraphicsExtractor) ctx);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor ctx) {
+        super.extractBackground(ctx);
+        drawBand(ctx);
+    }
+    *///?} else if >=26 {
     /*private void renderBackdrop(Object ctx, int mouseX, int mouseY, float delta) {
         super.extractRenderState((GuiGraphicsExtractor) ctx, mouseX, mouseY, delta);
     }

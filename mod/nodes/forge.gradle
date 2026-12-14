@@ -2,7 +2,7 @@
 // (fg.forgeMaven, minecraft.mavenizer/dependency) is Groovy-friendly. Shared client source comes
 // from mod/src/ (Stonecutter-processed with fabric=false) + common/; other loaders excluded.
 plugins {
-    id 'net.minecraftforge.gradle' version '7.0.28'
+    id 'net.minecraftforge.gradle' version '7.0.42'
 }
 
 base {

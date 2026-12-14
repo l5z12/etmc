@@ -110,6 +110,8 @@ public final class EtmcClient implements ClientModInitializer {
         /*HudRenderCallback.EVENT.register((ctx, tickDelta) -> EtmcHud.render(ctx));
         *///?} else if yarn && >=1.15 {
         /*HudRenderCallback.EVENT.register(tickDelta -> EtmcHud.render(null));*/
+        //?} else if !yarn && >=26.4 {
+        /*HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("etmc", "status"), EtmcHud::render);*/
         //?} else if !yarn {
         /*HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("etmc", "status"), (ctx, counter) -> EtmcHud.render(ctx));*/
         //?} else {
