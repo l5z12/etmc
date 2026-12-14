@@ -3,7 +3,7 @@
 // `mappings`/`modImplementation`). Groovy avoids the Kotlin-DSL accessor friction. The shared client
 // source comes from the Stonecutter-processed mod/src/ + common/.
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.19.7'
+    id 'net.fabricmc.fabric-loom' version '1.20.2'
 }
 
 base {

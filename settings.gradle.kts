@@ -126,6 +126,7 @@ stonecutter {
         node("1.20.4-neoforge", "1.20.4")
         // Forge nodes span both eras: EtmcForge guards EventBus 7 (>=1.21.6) vs EventBus 6 (<1.21.6),
         // and the HUD-layer event across 1.21–1.21.5 / 1.21.6-1.21.7 (no API → no overlay) / 1.21.8+.
+        node("26.4-forge", "26.4")
         node("26.3-forge", "26.3")
         node("26.2-forge", "26.2")
         node("26.1.2-forge", "26.1.2")

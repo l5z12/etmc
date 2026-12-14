@@ -17,7 +17,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /*import net.neoforged.neoforge.event.TickEvent;*/
 //?}
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-//? if >=1.20.5 {
+//? if >=26.4 {
+/*import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;*/
+//?} else if >=1.20.5 {
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 //?} else {
 /*import net.neoforged.neoforge.client.event.RegisterGuiOverlaysEvent;*/
@@ -42,7 +44,7 @@ public final class EtmcNeoForge {
         // Mod bus: keybind + HUD overlay.
         modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(EtmcKey.OPEN_MENU));
         //? if >=26.4 {
-        /*modBus.addListener((RegisterGuiLayersEvent e) ->
+        /*modBus.addListener((RegisterHudLayersEvent e) ->
                 e.registerAboveAll(Identifier.fromNamespaceAndPath("etmc", "status"), EtmcHud::render));*/
         //?} else if >=1.21.11 {
         /*modBus.addListener((RegisterGuiLayersEvent e) ->
