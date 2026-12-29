@@ -23,12 +23,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Tells a fork's pull request why its test build hasn't appeared, and where a maintainer approves it.
-  waiting:
-    name: ask for approval
+  # Docs/site-only pull requests run build.yml only to report the required "build" check and skip
+  # assembling jars. Check whether the build run uploaded any jar artifacts before asking for fork
+  # approval or trying to publish.
+  has-jars:
+    name: has built jars?
     if: >-
       github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
       && github.repository == 'l5z12/etmc'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      present: ${{ steps.check.outputs.present }}
+    steps:
+      - name: Check build artifacts
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select(.name | startswith("etmc-"))] | length' | awk '{s+=$1} END {print s+0}')
+          if [ "$count" -gt 0 ]; then
+            echo "Found $count jar artifact(s)."
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No jar artifacts in build run $RUN_ID — nothing to publish."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Tells a fork's pull request why its test build hasn't appeared, and where a maintainer approves it.
+  waiting:
+    name: ask for approval
+    needs: has-jars
+    if: >-
+      needs.has-jars.outputs.present == 'true'
       && github.event.workflow_run.head_repository.full_name != github.repository
     runs-on: ubuntu-latest
     permissions:
@@ -45,9 +75,8 @@ jobs:
 
   upload:
     name: publish to downloads
-    if: >-
-      github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
-      && github.repository == 'l5z12/etmc'
+    needs: has-jars
+    if: needs.has-jars.outputs.present == 'true'
     runs-on: ubuntu-latest
     environment:
       # A deleted fork has no head repository, so it counts as a fork too.
