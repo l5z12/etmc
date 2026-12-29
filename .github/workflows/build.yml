@@ -440,7 +440,7 @@ jobs:
           done
           # Java 25 era (MC 26.x). From 26.1 paper-api is versioned "<mc>.build.<n>-<channel>", so each
           # is pinned to a build. Paper has no 26.1 (it starts at 26.1.1); 26.1.1 and 26.4 only have alpha builds.
-          for v in 26.1.1.build.29-alpha 26.1.2.build.74-stable 26.2.build.135-stable 26.3.build.244-stable 26.4.build.67-alpha; do
+          for v in 26.1.1.build.29-alpha 26.1.2.build.74-stable 26.2.build.135-stable 26.3.build.278-stable 26.4.build.67-alpha; do
             ./gradlew $installs -p paper build -Ppaper_version=$v -Ppaper_java=25 --stacktrace
           done
 
