@@ -1,9 +1,10 @@
 name: build
 
-# Runs only on changes that actually need a build — docs/site-only commits are ignored. This builds
-# the loader jars using the natives ALREADY COMMITTED in the repo; it never compiles natives itself
-# (that's natives.yml, run on demand or by release.yml). So a routine push does no Rust work and shows
-# a single "assemble jars" job — no skipped native matrix.
+# Runs only on changes that actually need a build — docs/site-only commits are ignored (on pushes via
+# paths-ignore, and on pull requests via the `changes` job so the required `build` check still reports).
+# This builds the loader jars using the natives ALREADY COMMITTED in the repo; it never compiles natives
+# itself (that's natives.yml, run on demand or by release.yml). So a routine push does no Rust work —
+# no skipped native matrix.
 on:
   push:
     branches: [ main ]
@@ -15,13 +16,6 @@ on:
       - '.github/workflows/release.yml'
       - '.github/workflows/natives.yml'
   pull_request:
-    paths-ignore:
-      - 'site/**'
-      - '**/*.md'
-      - '.gitignore'
-      - 'LICENSE'
-      - '.github/workflows/release.yml'
-      - '.github/workflows/natives.yml'
   workflow_dispatch:
   workflow_call:
 
@@ -33,6 +27,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # On pull requests, decide whether anything outside the ignored paths changed. Keeping pull_request
+  # unfiltered here (instead of using paths-ignore + a pull_request_target helper) lets the `build`
+  # gate job below always report to the PROTECT ruleset, including on docs/site-only and fork PRs.
+  changes:
+    name: check changed files
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Decide whether the build needs to run
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files?per_page=100" --jq '.[].filename')
+          # The API lists at most 3000 files, so a list that long may be missing some.
+          if [ -z "$files" ] || [ "$(wc -l <<<"$files")" -ge 3000 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Keep in step with push.paths-ignore above.
+          ignored='^(site/|\.gitignore$|LICENSE$|\.github/workflows/(release|natives)\.yml$)|\.md$'
+          if grep -qvE "$ignored" <<<"$files"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Only ignored files changed — skipping build jobs."
+          fi
+
   # Build every loader jar. Uses the committed natives, plus any freshly-built native-* artifacts that
   # exist in this run (release.yml builds those first and they're shared run-wide); a plain push has none.
   #
@@ -44,6 +71,8 @@ jobs:
   # node in settings.gradle.kts matches exactly one shard's `nodes`.
   assemble:
     name: assemble jars (${{ matrix.shard }})
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.changes.result == 'success' && needs.changes.outputs.run == 'true')) }}
     runs-on: ubuntu-latest
     # The decompile cache's R2 key (below) is in the r2-cache environment, so only these jobs get it. Any branch may
     # use it, as pull request builds need the cache too. `deployment: false`: these runs aren't deployments.
@@ -355,6 +384,8 @@ jobs:
   # shards; release.yml's publish waits on this whole workflow, so a failure here blocks the release.
   shard-coverage:
     name: check shard coverage
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.changes.result == 'success' && needs.changes.outputs.run == 'true')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout etmc
@@ -370,6 +401,8 @@ jobs:
   # The core tests (common/, its own standalone build) run here too, as this job is a required check.
   paper:
     name: paper (all versions)
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.changes.result == 'success' && needs.changes.outputs.run == 'true')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout etmc
@@ -451,21 +484,33 @@ jobs:
           path: paper/build/libs/*.jar
           if-no-files-found: error
 
-  # The single required check for the loader shards: the PROTECT ruleset requires "assemble jars",
-  # and the matrix jobs only report "assemble jars (<shard>)". Shards can come and go without the
-  # ruleset changing. `always()` so a failed or cancelled shard reports a failure, not "skipped".
-  assemble-result:
-    name: assemble jars
-    needs: assemble
-    if: always()
+  # The single required check ("build") for the PROTECT ruleset on pull requests. Succeeds right away
+  # when `changes` skipped the heavy jobs (docs/site-only PRs), and otherwise requires assemble, paper,
+  # and shard-coverage to all pass.
+  build:
+    name: build
+    needs: [changes, assemble, paper, shard-coverage]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'cancelled') && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
-      - name: All shards passed?
+      - name: Check build result
         env:
-          RESULT: ${{ needs.assemble.result }}
+          CHANGES: ${{ needs.changes.result }}
+          RAN: ${{ needs.changes.outputs.run }}
+          ASSEMBLE: ${{ needs.assemble.result }}
+          PAPER: ${{ needs.paper.result }}
+          SHARDS: ${{ needs.shard-coverage.result }}
         run: |
-          echo "assemble jars (all shards): $RESULT"
-          [ "$RESULT" = "success" ]
+          if [ "$CHANGES" != "success" ]; then
+            echo "Changed-files check did not succeed: $CHANGES"
+            exit 1
+          fi
+          if [ "$RAN" != "true" ]; then
+            echo "Nothing to build: only files the build ignores changed."
+            exit 0
+          fi
+          echo "assemble=$ASSEMBLE paper=$PAPER shard-coverage=$SHARDS"
+          [ "$ASSEMBLE" = "success" ] && [ "$PAPER" = "success" ] && [ "$SHARDS" = "success" ]
 
   # A push to main goes on the downloads page as a development build, at
   # https://etmc.l5z12.dev/downloads/ci/main/<commit>/. The key to the downloads bucket is in the downloads
